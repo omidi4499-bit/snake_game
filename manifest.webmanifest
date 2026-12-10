@@ -1,0 +1,25 @@
+{
+  "name": "الأفعى الخضراء — لعبة الثعبان",
+  "short_name": "الأفعى الخضراء",
+  "description": "لعبة ثعبان عربية جاهزة للعب دون اتصال.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07110d",
+  "theme_color": "#07110d",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

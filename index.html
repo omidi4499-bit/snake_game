@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الأفعى الخضراء — لعبة الثعبان</title>
+  <meta name="theme-color" content="#07110d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud" aria-label="حالة اللعبة">
+      <div class="hud-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1 class="brand-title">الأفعى الخضراء</h1>
+          <span class="brand-subtitle" id="hudLevelLabel">المستوى ١ · مرج الحديقة</span>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">النقاط</span>
+          <span class="stat-value" id="hudScore">٠</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">الأفضل</span>
+          <span class="stat-value accent-gold" id="hudBest">٠</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">الطول</span>
+          <span class="stat-value accent-emerald" id="hudLength">٣</span>
+        </div>
+        <div class="stat-pill stat-progress">
+          <div class="progress-head">
+            <span class="stat-label">الفواكه</span>
+            <span class="stat-value-sm" id="hudFruits">٠ / ٦</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="hudProgressTrack">
+            <div class="progress-fill" id="hudProgressFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="icon-btn" id="btnSound" type="button" title="تشغيل أو كتم الصوت (M)" aria-label="تشغيل أو كتم الصوت">
+          <span id="soundIcon">🔊</span>
+        </button>
+        <button class="icon-btn" id="btnPause" type="button" title="إيقاف مؤقت أو متابعة (مسافة)" aria-label="إيقاف اللعبة مؤقتًا" disabled>
+          <span>⏸</span>
+        </button>
+        <button class="icon-btn" id="btnMenu" type="button" title="القائمة الرئيسية" aria-label="القائمة الرئيسية">
+          <span>☰</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Stage -->
+    <main class="stage-wrap">
+      <div class="board-frame" id="boardFrame">
+        <canvas id="gameCanvas" width="600" height="600" aria-label="لوحة لعبة الثعبان"></canvas>
+
+        <!-- Combo / Bonus HUD ribbon inside board -->
+        <div class="board-badges">
+          <div class="combo-badge hidden" id="comboBadge">
+            <span id="comboText">تتابع ×٢</span>
+            <div class="combo-bar"><div class="combo-bar-fill" id="comboBarFill"></div></div>
+          </div>
+          <div class="wrap-badge hidden" id="wrapBadge" title="تنتقل الأفعى إلى الجهة المقابلة عند الحواف">
+            ∞ حواف ملتفة
+          </div>
+        </div>
+
+        <!-- START INTERFACE OVERLAY -->
+        <section class="overlay start-overlay" id="startOverlay" aria-label="شاشة البداية">
+          <div class="start-card">
+            <section class="start-page intro-page" id="introPage" aria-labelledby="introTitle">
+              <div class="intro-mark" aria-hidden="true">🐍</div>
+              <div class="hero-badge">لعبة أركيد · ٨ مستويات</div>
+              <h2 class="hero-title" id="introTitle">مرحبًا بك في الأفعى الخضراء</h2>
+              <p class="hero-desc intro-description">
+                اجمع الفواكه، واكتسب النقاط، واكتشف ساحات جديدة. تحرّك بحذر كي لا تصطدم بالجدران أو بذيلك!
+              </p>
+              <div class="intro-details">
+                <div class="intro-detail">
+                  <span class="intro-detail-icon" aria-hidden="true">🎯</span>
+                  <div><strong>هدف اللعبة</strong><span>اجمع العدد المطلوب من الفواكه لإكمال كل مستوى.</span></div>
+                </div>
+                <div class="intro-detail">
+                  <span class="intro-detail-icon" aria-hidden="true">🕹️</span>
+                  <div><strong>طريقة اللعب</strong><span>استخدم الأسهم أو WASD، أو أزرار الاتجاهات على الهاتف.</span></div>
+                </div>
+              </div>
+              <div class="intro-stats">
+                <div class="hero-stat">
+                  <span class="hero-stat-label">أعلى نتيجة</span>
+                  <strong class="hero-stat-val gold" id="startTotalBest">٠</strong>
+                </div>
+                <div class="hero-stat">
+                  <span class="hero-stat-label">مستويات مكتملة</span>
+                  <strong class="hero-stat-val emerald" id="startClearedCount">٠ / ٨</strong>
+                </div>
+              </div>
+              <div class="start-footer intro-footer">
+                <span class="intro-offline">✦ تعمل دون اتصال بعد تحميلها</span>
+                <button class="btn-primary btn-play" id="btnShowLevels" type="button">ابدأ واستكشف المستويات <span class="btn-arrow">←</span></button>
+              </div>
+            </section>
+
+            <section class="start-page hidden" id="levelsPage" aria-labelledby="levelsTitle">
+              <div class="start-hero">
+                <div class="hero-left">
+                  <div class="hero-badge">الخطوة الثانية · الإعدادات</div>
+                  <h2 class="hero-title" id="levelsTitle">اختر مستوى الصعوبة والساحة</h2>
+                </div>
+              </div>
+
+              <div class="config-row">
+                <div class="config-group">
+                  <span class="config-label">سرعة اللعبة</span>
+                  <div class="segmented" id="paceSelector" role="radiogroup" aria-label="مستوى الصعوبة">
+                    <button type="button" class="seg-btn" data-pace="chill">هادئ</button>
+                    <button type="button" class="seg-btn active" data-pace="classic">عادي</button>
+                    <button type="button" class="seg-btn" data-pace="turbo">سريع</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="levels-section">
+                <div class="levels-header">
+                  <span class="config-label">اختر ساحة البداية</span>
+                  <span class="selected-preview-note" id="selectedLevelSummary">المستوى ١</span>
+                </div>
+                <div class="levels-grid" id="levelsGrid" role="listbox" aria-label="المستويات"></div>
+              </div>
+
+              <div class="start-footer">
+                <div class="fruit-legend" aria-label="قيمة الفواكه">
+                  <span class="legend-item"><i class="dot apple"></i>تفاحة +١٠</span>
+                  <span class="legend-item"><i class="dot berry"></i>توت +١٥</span>
+                  <span class="legend-item"><i class="dot citrus"></i>برتقال +٢٠</span>
+                  <span class="legend-item"><i class="dot golden"></i>فاكهة ذهبية +٤٥</span>
+                </div>
+                <div class="page-actions">
+                  <button class="btn-secondary" id="btnBackToIntro" type="button">السابق</button>
+                  <button class="btn-primary btn-play" id="btnStartGame" type="button">
+                    <span>ابدأ المستوى ١</span>
+                    <span class="btn-arrow">←</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- PAUSE OVERLAY -->
+        <section class="overlay modal-overlay hidden" id="pauseOverlay" aria-label="اللعبة متوقفة مؤقتًا">
+          <div class="modal-card">
+            <div class="modal-icon">⏸</div>
+            <h3>اللعبة متوقفة مؤقتًا</h3>
+            <p class="modal-sub" id="pauseSub">المستوى ١ · النقاط ٠</p>
+            <div class="modal-actions">
+              <button class="btn-primary" id="btnResume" type="button">متابعة اللعب</button>
+              <button class="btn-secondary" id="btnRestartFromPause" type="button">إعادة المستوى</button>
+              <button class="btn-ghost" id="btnMenuFromPause" type="button">العودة إلى القائمة</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- LEVEL COMPLETE OVERLAY -->
+        <section class="overlay modal-overlay hidden" id="levelCompleteOverlay" aria-label="اكتمل المستوى">
+          <div class="modal-card celebration">
+            <div class="modal-icon">🏆</div>
+            <h3 id="completeTitle">اكتمل المستوى ١!</h3>
+            <p class="modal-sub" id="completeSub">أحسنت! لقد جمعت كل الفواكه.</p>
+            <div class="modal-metrics">
+              <div class="metric">
+                <span>النقاط</span>
+                <strong id="completeScore">٠</strong>
+              </div>
+              <div class="metric">
+                <span>الطول</span>
+                <strong id="completeLength">٠</strong>
+              </div>
+              <div class="metric">
+                <span>مكافأة الإكمال</span>
+                <strong class="emerald" id="completeBonus">+٥٠</strong>
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button class="btn-primary" id="btnNextLevel" type="button">المستوى التالي ←</button>
+              <button class="btn-secondary" id="btnReplayLevel" type="button">إعادة المستوى</button>
+              <button class="btn-ghost" id="btnMenuFromComplete" type="button">اختيار مستوى</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- GAME OVER / VICTORY OVERLAY -->
+        <section class="overlay modal-overlay hidden" id="gameOverOverlay" aria-label="انتهت اللعبة">
+          <div class="modal-card">
+            <div class="modal-icon" id="gameOverIcon">💥</div>
+            <h3 id="gameOverTitle">انتهت اللعبة</h3>
+            <p class="modal-sub" id="gameOverReason">اصطدمت بجدار الساحة.</p>
+            <div class="new-record-banner hidden" id="newRecordBanner">★ رقم قياسي جديد ★</div>
+            <div class="modal-metrics">
+              <div class="metric">
+                <span>النتيجة النهائية</span>
+                <strong id="finalScore">٠</strong>
+              </div>
+              <div class="metric">
+                <span>أفضل نتيجة</span>
+                <strong class="gold" id="finalBest">٠</strong>
+              </div>
+              <div class="metric">
+                <span>أقصى طول</span>
+                <strong class="emerald" id="finalLength">٠</strong>
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button class="btn-primary" id="btnRetry" type="button">العب مجددًا</button>
+              <button class="btn-secondary" id="btnEndless" type="button" style="display:none">العب بلا نهاية ∞</button>
+              <button class="btn-ghost" id="btnMenuFromOver" type="button">القائمة الرئيسية</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Mobile / Pointer D-Pad (visible on small screens or touch) -->
+      <div class="touch-controls" aria-label="أزرار الاتجاهات">
+        <button class="dpad-btn up" data-dir="UP" type="button" aria-label="تحرك للأعلى">▲</button>
+        <div class="dpad-mid">
+          <button class="dpad-btn left" data-dir="LEFT" type="button" aria-label="تحرك لليسار">◀</button>
+          <button class="dpad-btn down" data-dir="DOWN" type="button" aria-label="تحرك للأسفل">▼</button>
+          <button class="dpad-btn right" data-dir="RIGHT" type="button" aria-label="تحرك لليمين">▶</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((error) => {
+          console.error("Service worker registration failed:", error);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
