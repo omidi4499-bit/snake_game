@@ -8,6 +8,24 @@
   const MAX_COMBO = 4;
   const formatArabicNumber = (value) => new Intl.NumberFormat("ar").format(value);
 
+  function createEmptyPaceProgress() {
+    return Object.keys(PACES).reduce((progress, paceKey) => {
+      progress[paceKey] = [];
+      return progress;
+    }, {});
+  }
+
+  function normalizePaceProgress(progress) {
+    const normalized = createEmptyPaceProgress();
+    Object.keys(PACES).forEach((paceKey) => {
+      const cleared = progress && Array.isArray(progress[paceKey]) ? progress[paceKey] : [];
+      normalized[paceKey] = Array.from(new Set(cleared.filter((levelId) =>
+        LEVELS.some((level) => level.id === levelId)
+      )));
+    });
+    return normalized;
+  }
+
   const DIR_VECTORS = {
     UP: { x: 0, y: -1 },
     DOWN: { x: 0, y: 1 },
@@ -25,16 +43,31 @@
   function loadSave() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return { highScore: 0, clearedLevels: [], levelBest: {}, muted: false };
+      if (!raw) {
+        return {
+          highScore: 0,
+          clearedLevels: [],
+          clearedLevelsByPace: createEmptyPaceProgress(),
+          levelBest: {},
+          muted: false,
+        };
+      }
       const parsed = JSON.parse(raw);
       return {
         highScore: Number(parsed.highScore) || 0,
         clearedLevels: Array.isArray(parsed.clearedLevels) ? parsed.clearedLevels : [],
+        clearedLevelsByPace: normalizePaceProgress(parsed.clearedLevelsByPace),
         levelBest: parsed.levelBest && typeof parsed.levelBest === "object" ? parsed.levelBest : {},
         muted: Boolean(parsed.muted),
       };
     } catch {
-      return { highScore: 0, clearedLevels: [], levelBest: {}, muted: false };
+      return {
+        highScore: 0,
+        clearedLevels: [],
+        clearedLevelsByPace: createEmptyPaceProgress(),
+        levelBest: {},
+        muted: false,
+      };
     }
   }
 
@@ -80,6 +113,7 @@
 
       this.bindElements();
       this.bindEvents();
+      this.updateTouchControls();
       this.showStartPage("intro");
       this.renderStartMenu();
       this.updateSoundButton();
@@ -106,6 +140,8 @@
         btnSound: document.getElementById("btnSound"),
         soundIcon: document.getElementById("soundIcon"),
         btnPause: document.getElementById("btnPause"),
+        btnTouchPause: document.getElementById("btnTouchPause"),
+        touchPauseIcon: document.getElementById("touchPauseIcon"),
         btnMenu: document.getElementById("btnMenu"),
 
         startOverlay: document.getElementById("startOverlay"),
@@ -164,20 +200,26 @@
       this.els.paceSelector.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-pace]");
         if (!btn) return;
-        this.paceKey = btn.dataset.pace;
+        const selectedPace = btn.dataset.pace;
+        if (!Object.prototype.hasOwnProperty.call(PACES, selectedPace)) return;
+        this.paceKey = selectedPace;
         Audio.click();
         this.els.paceSelector.querySelectorAll(".seg-btn").forEach((b) => {
           b.classList.toggle("active", b === btn);
         });
+        this.selectedLevelIndex = Math.min(this.selectedLevelIndex, this.getHighestUnlockedLevelIndex());
+        this.renderStartMenu();
       });
 
       this.els.btnStartGame.addEventListener("click", () => {
+        if (!this.isLevelUnlocked(this.selectedLevelIndex)) return;
         Audio.click();
         this.startNewRun(this.selectedLevelIndex, false);
       });
 
       this.els.btnSound.addEventListener("click", () => this.toggleSound());
       this.els.btnPause.addEventListener("click", () => this.togglePause());
+      this.els.btnTouchPause.addEventListener("click", () => this.togglePause());
       this.els.btnMenu.addEventListener("click", () => {
         Audio.click();
         this.showMenu();
@@ -198,7 +240,7 @@
 
       this.els.btnNextLevel.addEventListener("click", () => {
         Audio.click();
-        if (this.selectedLevelIndex + 1 < LEVELS.length) {
+        if (this.isLevelUnlocked(this.selectedLevelIndex + 1)) {
           this.selectedLevelIndex += 1;
           this.startLevel(this.selectedLevelIndex, this.state.score, false);
         }
@@ -285,7 +327,9 @@
 
       if (key === "Enter" && this.state.status === "menu") {
         if (this.els.introPage.classList.contains("hidden")) {
-          this.startNewRun(this.selectedLevelIndex, false);
+          if (this.isLevelUnlocked(this.selectedLevelIndex)) {
+            this.startNewRun(this.selectedLevelIndex, false);
+          }
         } else {
           this.showStartPage("levels");
         }
@@ -321,6 +365,26 @@
       }
     }
 
+    getClearedLevelsForPace(paceKey = this.paceKey) {
+      return this.save.clearedLevelsByPace[paceKey] || [];
+    }
+
+    isLevelUnlocked(levelIndex, paceKey = this.paceKey) {
+      if (levelIndex < 0 || levelIndex >= LEVELS.length) return false;
+      const clearedLevels = this.getClearedLevelsForPace(paceKey);
+      for (let index = 0; index < levelIndex; index++) {
+        if (!clearedLevels.includes(LEVELS[index].id)) return false;
+      }
+      return true;
+    }
+
+    getHighestUnlockedLevelIndex(paceKey = this.paceKey) {
+      for (let index = LEVELS.length - 1; index > 0; index--) {
+        if (this.isLevelUnlocked(index, paceKey)) return index;
+      }
+      return 0;
+    }
+
     renderStartMenu() {
       this.els.startTotalBest.textContent = formatArabicNumber(this.save.highScore);
       this.els.startClearedCount.textContent = `${formatArabicNumber(this.save.clearedLevels.length)} / ${formatArabicNumber(LEVELS.length)}`;
@@ -329,24 +393,27 @@
       grid.innerHTML = "";
 
       LEVELS.forEach((lvl, idx) => {
-        const isCleared = this.save.clearedLevels.includes(lvl.id);
+        const isCleared = this.getClearedLevelsForPace().includes(lvl.id);
+        const isUnlocked = this.isLevelUnlocked(idx);
         const bestForLevel = this.save.levelBest[lvl.id] || 0;
         const card = document.createElement("button");
         card.type = "button";
-        card.className = "level-card" + (idx === this.selectedLevelIndex ? " selected" : "");
+        card.disabled = !isUnlocked;
+        card.className = "level-card" + (idx === this.selectedLevelIndex ? " selected" : "") + (!isUnlocked ? " locked" : "");
         card.setAttribute("role", "option");
         card.setAttribute("aria-selected", String(idx === this.selectedLevelIndex));
+        card.setAttribute("aria-disabled", String(!isUnlocked));
 
         card.innerHTML = `
           <div class="level-card-top">
             <span class="level-num">المستوى ${formatArabicNumber(lvl.id)}</span>
-            <span class="level-badge ${isCleared ? "cleared" : ""}">${isCleared ? "✓ مكتمل" : `${formatArabicNumber(lvl.targetFruits)} فواكه`}</span>
+            <span class="level-badge ${isCleared ? "cleared" : ""} ${!isUnlocked ? "locked" : ""}">${isCleared ? "✓ مكتمل" : isUnlocked ? `${formatArabicNumber(lvl.targetFruits)} فواكه` : "🔒 مقفل"}</span>
           </div>
           <div class="level-thumb-wrap">
             <canvas class="level-thumb" width="40" height="40"></canvas>
             <div class="level-info">
               <span class="level-name">${lvl.name}</span>
-              <span class="level-meta">${lvl.wrapWalls ? "حواف ملتفة" : "جدران صلبة"}${bestForLevel ? ` · الأفضل ${formatArabicNumber(bestForLevel)}` : ""}</span>
+              <span class="level-meta">${!isUnlocked ? `أكمل المستوى ${formatArabicNumber(lvl.id - 1)} أولًا` : `${lvl.wrapWalls ? "حواف ملتفة" : "جدران صلبة"}${bestForLevel ? ` · الأفضل ${formatArabicNumber(bestForLevel)}` : ""}`}</span>
             </div>
           </div>
         `;
@@ -376,6 +443,7 @@
       const lvl = LEVELS[this.selectedLevelIndex];
       this.els.selectedLevelSummary.textContent = `المستوى ${formatArabicNumber(lvl.id)}: ${lvl.name} — ${lvl.description}`;
       this.els.btnStartGame.querySelector("span").textContent = `ابدأ المستوى ${formatArabicNumber(lvl.id)}`;
+      this.els.btnStartGame.disabled = !this.isLevelUnlocked(this.selectedLevelIndex);
     }
 
     showStartPage(page) {
@@ -388,6 +456,8 @@
 
     showMenu() {
       this.state.status = "menu";
+      this.updateTouchControls();
+      this.updatePauseControls();
       this.els.btnPause.disabled = true;
       this.hideAllModals();
       this.els.startOverlay.classList.remove("hidden");
@@ -439,6 +509,8 @@
         maxLength: initialSnake.length,
       };
 
+      this.updateTouchControls();
+      this.updatePauseControls();
       this.spawnRegularFruit();
       this.tickAccumulator = 0;
       this.els.btnPause.disabled = false;
@@ -456,6 +528,26 @@
         this.els.pauseOverlay.classList.add("hidden");
         this.lastFrameTime = performance.now();
       }
+      this.updateTouchControls();
+      this.updatePauseControls();
+    }
+
+    updateTouchControls() {
+      const active = this.state.status === "playing" || this.state.status === "paused";
+      document.body.classList.toggle("game-active", active);
+    }
+
+    updatePauseControls() {
+      const paused = this.state.status === "paused";
+      const label = paused ? "متابعة اللعبة" : "إيقاف اللعبة مؤقتًا";
+      const icon = paused ? "▶" : "⏸";
+      this.els.btnPause.querySelector("span").textContent = icon;
+      this.els.btnPause.setAttribute("aria-label", label);
+      this.els.btnPause.title = label;
+      this.els.touchPauseIcon.textContent = icon;
+      this.els.btnTouchPause.setAttribute("aria-label", label);
+      this.els.btnTouchPause.title = label;
+      this.els.btnTouchPause.classList.toggle("is-paused", paused);
     }
 
     toggleSound() {
@@ -674,6 +766,10 @@
       if (!this.save.clearedLevels.includes(s.level.id)) {
         this.save.clearedLevels.push(s.level.id);
       }
+      const clearedForPace = this.getClearedLevelsForPace();
+      if (!clearedForPace.includes(s.level.id)) {
+        clearedForPace.push(s.level.id);
+      }
       persistSave(this.save);
       this.updateHUD(true);
       Audio.levelClear();
@@ -681,9 +777,10 @@
       const isFinalLevel = this.selectedLevelIndex >= LEVELS.length - 1;
       if (isFinalLevel) {
         s.status = "gameover";
+        this.updateTouchControls();
         this.els.btnPause.disabled = true;
         this.els.gameOverIcon.textContent = "👑";
-        this.els.gameOverTitle.textContent = "لقد أتقنت المستويات الثمانية!";
+        this.els.gameOverTitle.textContent = "لقد أتقنت المستويات العشرة!";
         this.els.gameOverReason.textContent = "أصبحت بطل جميع ساحات الأفعى الخضراء!";
         this.els.newRecordBanner.classList.toggle("hidden", s.score < this.save.highScore || s.score === 0);
         this.els.finalScore.textContent = formatArabicNumber(s.score);
@@ -695,6 +792,7 @@
       }
 
       s.status = "complete";
+      this.updateTouchControls();
       this.els.btnPause.disabled = true;
       this.els.completeTitle.textContent = `اكتمل المستوى ${formatArabicNumber(s.level.id)}!`;
       this.els.completeSub.textContent = `اجتزت ${s.level.name} ووصل طول أفعاك إلى ${formatArabicNumber(s.snake.length)}.`;
@@ -709,6 +807,7 @@
       const isNewBest = s.score > 0 && s.score >= this.save.highScore;
 
       s.status = "gameover";
+      this.updateTouchControls();
       this.els.btnPause.disabled = true;
       this.renderer.triggerCrashFlash();
       Audio.crash();

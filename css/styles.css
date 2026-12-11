@@ -204,6 +204,7 @@ body {
   place-items: center;
   font-size: 0.95rem;
   transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+  touch-action: manipulation;
 }
 
 .icon-btn:hover:not(:disabled) {
@@ -530,6 +531,7 @@ body {
   border-radius: 7px;
   cursor: pointer;
   transition: background 140ms ease, color 140ms ease;
+  touch-action: manipulation;
 }
 
 .seg-btn.active {
@@ -601,6 +603,7 @@ kbd {
   text-align: right;
   color: var(--text-main);
   transition: transform 140ms ease, border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+  touch-action: manipulation;
 }
 
 .level-card:hover {
@@ -613,6 +616,17 @@ kbd {
   border-color: var(--emerald-bright);
   background: rgba(16, 62, 44, 0.92);
   box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25), 0 10px 20px rgba(0, 0, 0, 0.3);
+}
+
+.level-card:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.level-card:disabled:hover {
+  transform: none;
+  border-color: rgba(255, 255, 255, 0.08);
+  background: var(--surface-card);
 }
 
 .level-card-top {
@@ -639,6 +653,11 @@ kbd {
 .level-badge.cleared {
   background: rgba(52, 211, 153, 0.18);
   color: var(--emerald-bright);
+}
+
+.level-badge.locked {
+  background: rgba(255, 255, 255, 0.06);
+  color: #b6c8bf;
 }
 
 .level-thumb-wrap {
@@ -729,6 +748,7 @@ kbd {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  touch-action: manipulation;
 }
 
 .btn-primary {
@@ -765,6 +785,10 @@ kbd {
 .btn-play {
   padding: 12px 22px;
   font-size: 0.95rem;
+}
+
+.intro-footer > .btn-play {
+  min-height: 46px;
 }
 
 /* Modal Card */
@@ -859,15 +883,17 @@ kbd {
   user-select: none;
 }
 
-.dpad-mid {
-  display: flex;
+.dpad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 58px);
+  grid-template-rows: repeat(3, 52px);
+  gap: 5px;
   direction: ltr;
-  gap: 10px;
 }
 
 .dpad-btn {
-  width: 54px;
-  height: 46px;
+  width: 58px;
+  height: 52px;
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -876,6 +902,7 @@ kbd {
   cursor: pointer;
   display: grid;
   place-items: center;
+  touch-action: manipulation;
 }
 
 .dpad-btn:active {
@@ -883,27 +910,316 @@ kbd {
   border-color: var(--emerald-bright);
 }
 
+.dpad-btn.up { grid-area: 1 / 2; }
+.dpad-btn.left { grid-area: 2 / 1; }
+.dpad-btn.right { grid-area: 2 / 3; }
+.dpad-btn.down { grid-area: 3 / 2; }
+
+.dpad-pause {
+  grid-area: 2 / 2;
+  width: 44px;
+  height: 44px;
+  justify-self: center;
+  border-radius: 50%;
+  border-color: rgba(251, 191, 36, 0.5);
+  background: rgba(251, 191, 36, 0.12);
+  color: var(--gold);
+  font-size: 1.05rem;
+}
+
+.dpad-pause.is-paused {
+  border-color: var(--border-bright);
+  background: rgba(52, 211, 153, 0.16);
+  color: var(--emerald-bright);
+}
+
+.dpad-pause:active {
+  background: rgba(251, 191, 36, 0.24);
+}
+
 @media (max-width: 720px) {
+  .app-shell {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: max(8px, env(safe-area-inset-top, 0px)) 10px max(14px, env(safe-area-inset-bottom, 0px));
+    gap: 10px;
+  }
+
   .hud {
     flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 16px;
   }
+
+  .hud-brand {
+    flex: 1;
+  }
+
+  .brand-title {
+    font-size: 0.92rem;
+  }
+
+  .brand-subtitle {
+    max-width: 150px;
+    font-size: 0.68rem;
+  }
+
+  .hud-actions {
+    gap: 5px;
+  }
+
+  .icon-btn {
+    width: 42px;
+    height: 42px;
+  }
+
   .hud-stats {
     order: 3;
     width: 100%;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
   }
+
+  .stat-pill {
+    min-width: 0;
+    padding: 6px 7px;
+    border-radius: 10px;
+  }
+
+  .stat-label {
+    font-size: 0.6rem;
+    letter-spacing: 0;
+  }
+
+  .stat-value {
+    font-size: 0.95rem;
+  }
+
+  .stat-progress {
+    min-width: 0;
+  }
+
+  .stat-value-sm {
+    font-size: 0.68rem;
+  }
+
+  .stage-wrap {
+    gap: 10px;
+  }
+
+  .board-frame {
+    width: min(94vw, 640px, calc(100dvh - 200px));
+    min-width: min(94vw, 280px);
+    border-radius: 16px;
+    padding: 6px;
+  }
+
+  .overlay {
+    inset: 6px;
+    padding: 10px;
+    border-radius: 12px;
+  }
+
+  .start-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    padding:
+      max(16px, env(safe-area-inset-top, 0px))
+      max(12px, env(safe-area-inset-right, 0px))
+      max(16px, env(safe-area-inset-bottom, 0px))
+      max(12px, env(safe-area-inset-left, 0px));
+    border-radius: 0;
+    align-items: stretch;
+    justify-content: center;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .start-card {
+    width: min(100%, 720px);
+    min-height: 100%;
+    margin: auto;
+    justify-content: center;
+    gap: 10px;
+    padding: 2px;
+  }
+
+  .start-page {
+    gap: 10px;
+  }
+
+  .hero-title {
+    font-size: clamp(1.05rem, 5vw, 1.3rem);
+  }
+
+  .hero-badge {
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
+  }
+
+  .intro-mark {
+    width: 54px;
+    height: 54px;
+    border-radius: 17px;
+    font-size: 2rem;
+  }
+
+  .intro-description {
+    font-size: 0.8rem;
+  }
+
+  .intro-detail {
+    padding: 8px 10px;
+  }
+
+  .intro-detail span:not(.intro-detail-icon) {
+    font-size: 0.68rem;
+  }
+
+  .intro-stats {
+    gap: 6px;
+  }
+
+  .intro-stats .hero-stat {
+    min-width: 0;
+    padding: 7px 8px;
+    align-items: center;
+  }
+
+  .hero-stat-label {
+    font-size: 0.58rem;
+    letter-spacing: 0;
+  }
+
+  .hero-stat-val {
+    font-size: 1rem;
+  }
+
+  .config-group {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .config-label {
+    font-size: 0.66rem;
+    letter-spacing: 0;
+  }
+
+  .seg-btn {
+    min-height: 40px;
+    padding: 6px 12px;
+  }
+
+  .levels-section {
+    gap: 6px;
+  }
+
+  .levels-header {
+    align-items: flex-start;
+  }
+
+  .selected-preview-note {
+    max-width: 62%;
+    text-align: left;
+    font-size: 0.67rem;
+  }
+
   .levels-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
   }
-  .start-hero {
-    flex-direction: column;
+
+  .level-card {
+    min-width: 0;
+    padding: 7px;
+    gap: 5px;
+    border-radius: 10px;
   }
+
+  .level-num {
+    font-size: 0.62rem;
+  }
+
+  .level-badge {
+    font-size: 0.55rem;
+    padding: 2px 5px;
+  }
+
+  .level-thumb-wrap {
+    gap: 6px;
+  }
+
+  .level-thumb {
+    width: 32px;
+    height: 32px;
+  }
+
+  .level-name {
+    font-size: 0.67rem;
+  }
+
+  .level-meta {
+    font-size: 0.58rem;
+  }
+
+  .start-footer {
+    align-items: stretch;
+    gap: 8px;
+    padding-top: 7px;
+  }
+
+  .fruit-legend {
+    justify-content: center;
+    gap: 5px 9px;
+  }
+
+  .legend-item {
+    font-size: 0.62rem;
+  }
+
   .page-actions {
     width: 100%;
   }
+
   .page-actions > button {
     flex: 1;
+    min-height: 46px;
+    padding: 9px 10px;
+    font-size: 0.78rem;
   }
+
+  .btn-play {
+    font-size: 0.82rem;
+    padding: 10px 12px;
+  }
+
+  .intro-footer > .btn-play {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .modal-overlay {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .modal-card {
+    margin: auto;
+    padding: 20px 16px;
+  }
+
+  .start-hero {
+    flex-direction: column;
+  }
+
   .hero-stats-box {
     width: 100%;
   }
@@ -911,13 +1227,126 @@ kbd {
     flex: 1;
     align-items: flex-start;
   }
-  .touch-controls {
+  .game-active .touch-controls {
     display: flex;
+    padding-bottom: max(0px, env(safe-area-inset-bottom, 0px));
   }
 }
 
 @media (pointer: coarse) {
-  .touch-controls {
+  .game-active .touch-controls {
     display: flex;
+  }
+}
+
+@media (max-width: 360px) {
+  .app-shell {
+    padding-right: 7px;
+    padding-left: 7px;
+  }
+
+  .board-frame {
+    width: 96vw;
+    min-width: 0;
+  }
+
+  .hud {
+    padding: 8px;
+  }
+
+  .stat-pill {
+    padding-right: 5px;
+    padding-left: 5px;
+  }
+
+  .levels-grid {
+    gap: 5px;
+  }
+
+  .level-card-top {
+    flex-wrap: wrap;
+  }
+
+  .level-thumb {
+    width: 28px;
+    height: 28px;
+  }
+
+  .dpad-btn {
+    width: 54px;
+    height: 50px;
+  }
+
+  .dpad-grid {
+    grid-template-columns: repeat(3, 54px);
+    grid-template-rows: repeat(3, 50px);
+    gap: 4px;
+  }
+
+  .dpad-pause {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .app-shell {
+    max-width: none;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    gap: 6px;
+  }
+
+  .hud {
+    padding: 6px 9px;
+  }
+
+  .hud-stats {
+    order: 0;
+    width: auto;
+    display: flex;
+  }
+
+  .board-frame {
+    width: min(56vw, calc(100dvh - 125px), 640px);
+  }
+
+  .stage-wrap {
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .touch-controls {
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: 4px;
+  }
+
+  .dpad-grid {
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(3, 46px);
+    gap: 4px;
+  }
+
+  .dpad-btn {
+    width: 46px;
+    height: 46px;
+  }
+
+  .dpad-pause {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (pointer: coarse) {
+  .icon-btn,
+  .seg-btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .level-card {
+    min-height: 44px;
   }
 }

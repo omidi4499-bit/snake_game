@@ -1,6 +1,6 @@
 # Snake Game
 
-An Arabic, right-to-left PWA snake game with eight levels, multiple speeds, touch controls, saved scores, and offline support.
+An Arabic, right-to-left PWA snake game with ten levels, three independently progressing speeds, touch controls, saved scores, and offline support.
 
 ## Run locally
 

@@ -82,7 +82,7 @@
           <div class="start-card">
             <section class="start-page intro-page" id="introPage" aria-labelledby="introTitle">
               <div class="intro-mark" aria-hidden="true">🐍</div>
-              <div class="hero-badge">لعبة أركيد · ٨ مستويات</div>
+              <div class="hero-badge">لعبة أركيد · ١٠ مستويات</div>
               <h2 class="hero-title" id="introTitle">مرحبًا بك في الأفعى الخضراء</h2>
               <p class="hero-desc intro-description">
                 اجمع الفواكه، واكتسب النقاط، واكتشف ساحات جديدة. تحرّك بحذر كي لا تصطدم بالجدران أو بذيلك!
@@ -104,7 +104,7 @@
                 </div>
                 <div class="hero-stat">
                   <span class="hero-stat-label">مستويات مكتملة</span>
-                  <strong class="hero-stat-val emerald" id="startClearedCount">٠ / ٨</strong>
+                  <strong class="hero-stat-val emerald" id="startClearedCount">٠ / ١٠</strong>
                 </div>
               </div>
               <div class="start-footer intro-footer">
@@ -233,11 +233,14 @@
 
       <!-- Mobile / Pointer D-Pad (visible on small screens or touch) -->
       <div class="touch-controls" aria-label="أزرار الاتجاهات">
-        <button class="dpad-btn up" data-dir="UP" type="button" aria-label="تحرك للأعلى">▲</button>
-        <div class="dpad-mid">
+        <div class="dpad-grid">
+          <button class="dpad-btn up" data-dir="UP" type="button" aria-label="تحرك للأعلى">▲</button>
           <button class="dpad-btn left" data-dir="LEFT" type="button" aria-label="تحرك لليسار">◀</button>
-          <button class="dpad-btn down" data-dir="DOWN" type="button" aria-label="تحرك للأسفل">▼</button>
+          <button class="dpad-btn dpad-pause" id="btnTouchPause" type="button" aria-label="إيقاف اللعبة مؤقتًا" title="إيقاف اللعبة مؤقتًا">
+            <span id="touchPauseIcon" aria-hidden="true">⏸</span>
+          </button>
           <button class="dpad-btn right" data-dir="RIGHT" type="button" aria-label="تحرك لليمين">▶</button>
+          <button class="dpad-btn down" data-dir="DOWN" type="button" aria-label="تحرك للأسفل">▼</button>
         </div>
       </div>
     </main>
