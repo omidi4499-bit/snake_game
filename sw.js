@@ -1,4 +1,4 @@
-const CACHE_NAME = "verdant-serpent-v4";
+const CACHE_NAME = "verdant-serpent-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
