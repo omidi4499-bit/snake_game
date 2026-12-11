@@ -1,4 +1,4 @@
-const CACHE_NAME = "verdant-serpent-v5";
+const CACHE_NAME = "verdant-serpent-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -9,7 +9,11 @@ const APP_SHELL = [
   "./js/renderer.js",
   "./js/game.js",
   "./icons/icon.svg",
-  "./icons/apple-touch-icon.png"
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/apple-touch-icon.png",
+  "./screenshots/mobile.png",
+  "./screenshots/desktop.png"
 ];
 
 self.addEventListener("install", (event) => {
